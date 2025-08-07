@@ -1,470 +1,249 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Liberty Bay Analog Tide Clock</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Liberty Bay Tide Clock</title>
   <style>
-    :root {
-      --bg: #0b1020;        /* deep navy */
-      --card: #121a33;      /* slate blue */
-      --accent: #d1e4ff;    /* soft ice */
-      --muted: #8aa3c2;     /* muted text */
-      --good: #26a269;      /* rising */
-      --warn: #e66100;      /* falling */
-      --error: #ff8b8b;     /* error */
-      --info: #7dc4ff;      /* info */
-    }
-    * { box-sizing: border-box }
+    /*
+      This stylesheet defines the look of the analog tide clock. A blue gradient
+      background evokes the maritime setting of Liberty Bay, while the clock
+      itself uses subtle shadows and highlights to give the illusion of depth.
+    */
     html, body {
-      height: 100%;
       margin: 0;
-      background: radial-gradient(1200px 800px at 70% -10%, #1a254d 0%, var(--bg) 60%);
-      color: var(--accent);
-      font: 16px/1.4 system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      padding: 0;
+      height: 100%;
     }
-    .wrap { min-height: 100%; display: grid; place-items: center; padding: 24px; }
-    .app { width: min(1100px, 100%); display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; }
-    @media (max-width: 900px) { .app { grid-template-columns: 1fr; } }
 
-    .card {
-      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.00));
-      border: 1px solid rgba(255,255,255,0.09);
-      border-radius: 18px;
-      padding: 20px;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.04);
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(#014462, #0e7aa5);
+      font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #f9f9f9;
     }
-    h1 { font-size: clamp(22px, 3vw, 32px); margin: 0 0 8px; }
-    h2 { font-size: clamp(16px, 2.2vw, 22px); margin: 0 0 8px; color: var(--muted); font-weight: 500; }
-    p, label, input, select, button, small { font-size: 14px; }
-    a { color: #9dccff; text-decoration: none; }
-    a:hover { text-decoration: underline; }
 
-    .clock-shell { display: grid; place-items: center; padding: 10px; }
-    .clock {
-      width: min(560px, 95%);
-      aspect-ratio: 1/1;
-      border-radius: 50%;
-      background: radial-gradient(120px 120px at 50% 55%, #0c142a 0%, #0b1020 60%);
-      border: 1px solid rgba(255,255,255,0.12);
+    .clock-container {
+      text-align: center;
+    }
+
+    .clock-face {
       position: relative;
-      box-shadow: inset 0 0 0 2px rgba(255,255,255,0.03), 0 40px 100px rgba(0,0,0,0.45);
+      width: 320px;
+      height: 320px;
+      border-radius: 50%;
+      border: 8px solid rgba(255, 255, 255, 0.3);
+      background: radial-gradient(circle at center, #77b5d9 0%, #05415f 90%);
+      box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.4), 0 4px 12px rgba(0, 0, 0, 0.3);
     }
-    .dial-label { position: absolute; width: 100%; text-align: center; color: var(--muted); letter-spacing: 0.12em; font-weight: 600; }
-    .label-top    { top: 10px; }
-    .label-bottom { bottom: 10px; }
-    .tick { position: absolute; left: 50%; top: 50%; transform-origin: left center; height: 2px; background: rgba(255,255,255,0.35); opacity: 0.8; }
-    .tick.major { height: 3px; background: rgba(255,255,255,0.75); }
 
-    .hand { position: absolute; left: 50%; top: 50%; transform-origin: left center; height: 3px; background: var(--accent); box-shadow: 0 0 16px rgba(209,228,255,0.5); }
-    .hand::after { content:""; position: absolute; right: -10px; top: -3px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 14px rgba(209,228,255,0.8); }
-
-    .hub { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 0 20px rgba(255,255,255,0.5); }
-
-    .meta { display: grid; gap: 12px; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    @media (max-width: 420px) { .grid { grid-template-columns: 1fr; } }
-    .kv { background: var(--card); padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.08); }
-    .kv b { display: block; font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
-    .kv span { font-size: 16px; display: block; margin-top: 4px; }
-    .status { color: var(--good); }
-    .status.falling { color: var(--warn); }
-
-    .settings { display: grid; gap: 10px; margin-top: 10px; }
-    .row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
-    .row > * { min-height: 38px; }
-    input[type="text"], select {
-      width: 100%; outline: none; border: 1px solid rgba(255,255,255,0.12); background: var(--card); color: var(--accent);
-      padding: 10px 12px; border-radius: 10px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+    /* Hand of the clock */
+    .hand {
+      position: absolute;
+      width: 4px;
+      height: 140px;
+      top: 40px;
+      left: calc(50% - 2px);
+      background: #ffffff;
+      border-radius: 2px;
+      transform-origin: 50% 100%;
+      transition: transform 0.8s ease-in-out;
+      box-shadow: 0 0 6px rgba(0, 0, 0, 0.5);
     }
-    button { cursor: pointer; border: 1px solid rgba(255,255,255,0.18); background: linear-gradient(180deg, rgba(255,255,255,0.12), rgba(255,255,255,0.06)); color: var(--accent); padding: 8px 14px; border-radius: 10px; font-weight: 600; letter-spacing: 0.02em; }
-    .foot { color: var(--muted); font-size: 12px; margin-top: 12px; }
-    .err { color: var(--error); }
-    .info { color: var(--info); }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
-    details { border: 1px solid rgba(255,255,255,0.1); padding: 10px; border-radius: 10px; background: rgba(255,255,255,0.02); }
+
+    /* Central pivot */
+    .center-dot {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      background: #ffffff;
+      border-radius: 50%;
+      top: calc(50% - 7px);
+      left: calc(50% - 7px);
+      box-shadow: 0 0 8px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Tick marks around the face. We’ll generate these in JavaScript */
+    .tick {
+      position: absolute;
+      width: 4px;
+      height: 20px;
+      background: rgba(255, 255, 255, 0.7);
+      top: 0;
+      left: calc(50% - 2px);
+      transform-origin: 50% 160px;
+    }
+
+    .labels {
+      margin-top: 24px;
+      font-size: 1.1rem;
+      line-height: 1.5;
+    }
+
+    #status {
+      font-weight: 600;
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="app">
-      <section class="card">
-        <h1>Analog Tide Clock</h1>
-        <h2 id="stationTitle">Liberty Bay (Poulsbo), Washington — NOAA Station <code id="stationIdDisplay">9445719</code></h2>
-        <div class="clock-shell">
-          <div class="clock" id="clock">
-            <div class="dial-label label-top">HIGH TIDE</div>
-            <div class="dial-label label-bottom">LOW TIDE</div>
-            <!-- Ticks will be generated by JS -->
-            <div class="hand" id="hand" style="width: 42%; transform: translate(-50%, -50%) rotate(0deg);"></div>
-            <div class="hub"></div>
-          </div>
-        </div>
-        <div class="meta">
-          <div class="grid">
-            <div class="kv"><b>Status</b><span id="status" class="status">—</span></div>
-            <div class="kv"><b>Now</b><span id="now">—</span></div>
-            <div class="kv"><b>Prev Event</b><span id="prev">—</span></div>
-            <div class="kv"><b>Next Event</b><span id="next">—</span></div>
-            <div class="kv"><b>Time to Next</b><span id="eta">—</span></div>
-            <div class="kv"><b>Fraction of Cycle</b><span id="frac">—</span></div>
-          </div>
-          <details>
-            <summary class="info">Diagnostics & Developer Tools</summary>
-            <div class="mono" id="diag">—</div>
-            <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
-              <button id="btn-refresh">Force Refresh</button>
-              <button id="btn-tests">Run Tests</button>
-              <button id="btn-copy-url">Copy Last URL</button>
-            </div>
-            <div id="test-output" class="mono" style="margin-top:8px; white-space:pre-wrap;"></div>
-          </details>
-        </div>
-      </section>
-
-      <aside class="card">
-        <h2>Settings</h2>
-        <div class="settings">
-          <label class="row">
-            <span>NOAA Station ID</span>
-            <input id="station" type="text" value="9445719" inputmode="numeric" pattern="[0-9]{7}" title="7-digit NOAA station ID" />
-          </label>
-          <label class="row">
-            <span>Timezone</span>
-            <select id="tz">
-              <option value="lst_ldt" selected>Local (LST/LDT)</option>
-              <option value="gmt">GMT/UTC</option>
-            </select>
-          </label>
-          <label class="row">
-            <span>Fetch Mode</span>
-            <select id="fetchMode" title="If you see HTTP 403, try Compatibility mode.">
-              <option value="auto" selected>Auto (try Direct, then Compat)</option>
-              <option value="direct">Direct (NOAA API)</option>
-              <option value="compat">Compatibility (proxy fetch)</option>
-            </select>
-          </label>
-          <label class="row">
-            <span>NOAA API Key (optional)</span>
-            <input id="apiKey" type="text" placeholder="If NOAA requires a key, paste it here" />
-          </label>
-          <button id="apply">Apply & Save</button>
-          <small class="foot">Data source: NOAA Tides &amp; Currents predictions (H/L only). Hand moves continuously between events based on exact timings.
-            This is an aid, not for navigation.</small>
-          <div id="error" class="err"></div>
-          <hr style="opacity:0.1;border:none;border-top:1px solid rgba(255,255,255,0.1);margin:12px 0;"/>
-          <div class="foot">
-            Nearby stations if you need them:
-            <ul>
-              <li>Poulsbo, Liberty Bay — <code>9445719</code> (default)</li>
-              <li>Port Madison — <code>9445753</code></li>
-              <li>Brownsville, Port Orchard — <code>9445832</code></li>
-              <li>Eagle Harbor, Bainbridge — <code>9445882</code></li>
-            </ul>
-            <div style="opacity:.8">Tip: Click the station ID to copy it.</div>
-          </div>
-        </div>
-      </aside>
+  <div class="clock-container">
+    <div class="clock-face" id="clock-face">
+      <!-- moving hand -->
+      <div class="hand" id="tide-hand"></div>
+      <!-- center pivot -->
+      <div class="center-dot"></div>
+    </div>
+    <div class="labels">
+      <div id="status">Loading tide data…</div>
+      <div id="next-tides"></div>
     </div>
   </div>
 
   <script>
-    // =============================
-    // Utilities
-    // =============================
-    const $ = (id) => document.getElementById(id);
-    const pad = (n)=> String(n).padStart(2, '0');
-    const sleep = (ms)=> new Promise(r=>setTimeout(r, ms));
-    function fmtDate(d){
-      return d.toLocaleString(undefined, { weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit' });
-    }
-    function fmtHMS(ms){
-      const s = Math.max(0, Math.floor(ms/1000));
-      const h = Math.floor(s/3600); const m = Math.floor((s%3600)/60); const sec = s%60;
-      return `${h}h ${pad(m)}m ${pad(sec)}s`;
-    }
+    /*
+      This script fetches high and low tide predictions from NOAA’s data API for
+      Liberty Bay (station 9445719), determines the current phase of the tide
+      (rising or falling) and rotates the clock hand accordingly. It also
+      displays the times and heights of upcoming tides.  To avoid cross‑site
+      restrictions the NOAA API includes CORS headers, so the requests below
+      will work directly from the browser.
+    */
+    const STATION_ID = '9445719';
+    const DATUM = 'MLLW';
+    const predictions = [];
 
-    // =============================
-    // Dial rendering
-    // =============================
-    function drawTicks(){
-      const clock = $("clock");
-      [...clock.querySelectorAll('.tick')].forEach(t=>t.remove());
-      for(let i=0;i<60;i++){
-        const deg = i*6; // 360/60
-        const len = (i%5===0) ? 46 : 40; // major vs minor
-        const t = document.createElement('div');
-        t.className = 'tick' + (i%5===0 ? ' major' : '');
-        t.style.width = len+'%';
-        t.style.transform = `translate(-50%, -50%) rotate(${deg}deg)`;
-        clock.appendChild(t);
+    const statusEl = document.getElementById('status');
+    const nextTidesEl = document.getElementById('next-tides');
+    const handEl = document.getElementById('tide-hand');
+
+    // Create tick marks around the dial
+    function createTicks() {
+      const face = document.getElementById('clock-face');
+      // Add 12 ticks at 30° intervals
+      for (let i = 0; i < 12; i++) {
+        const tick = document.createElement('div');
+        tick.className = 'tick';
+        tick.style.transform = `rotate(${i * 30}deg)`;
+        face.appendChild(tick);
       }
     }
 
-    // =============================
-    // Parsing + math
-    // =============================
-    function parsePredictions(raw){
-      if(!raw) throw new Error('Empty response');
-      const data = typeof raw === 'string' ? JSON.parse(raw) : raw;
-      if(!data || !data.predictions) throw new Error('No predictions array');
-      return data.predictions.map(p=>({
-        time: new Date(p.t.replace(' ', 'T')),
-        value: parseFloat(p.v),
-        type: p.type
-      })).sort((a,b)=> a.time-b.time);
+    // Format date as yyyyMMdd
+    function formatDate(d) {
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${yyyy}${mm}${dd}`;
     }
 
-    function findBracketedEvents(events, now){
-      if(!events || events.length < 2) throw new Error('Not enough events to bracket now');
-      let prev = events[0], next = events[1];
-      for(const e of events){ if(e.time <= now) prev = e; else { next = e; break; } }
-      if(now > events[events.length-1].time){
-        prev = events[events.length-2];
-        next = events[events.length-1];
-      }
-      return { prev, next };
-    }
-
-    function computeAngle(prev, next, now){
-      const total = next.time - prev.time; // ms
-      if(total <= 0) return { deg: 0, frac: 0, trending: '—' };
-      const elapsed = Math.max(0, Math.min(total, now - prev.time));
-      const frac = elapsed / total;
-      let deg;
-      // 0° = HIGH (top), 180° = LOW (bottom)
-      if(prev.type === 'H' && next.type === 'L'){
-        deg = frac * 180; // falling
-      } else if(prev.type === 'L' && next.type === 'H'){
-        deg = 180 + frac * 180; // rising
-      } else {
-        deg = frac * 360; // unexpected, but deterministic
-      }
-      return { deg, frac, trending: (prev.type==='L' && next.type==='H') ? 'Rising' : 'Falling' };
-    }
-
-    // =============================
-    // Fetch logic w/ 403 workarounds
-    // =============================
-    const NOAA_ENDPOINT = 'https://api.tidesandcurrents.noaa.gov/api/prod/datagetter';
-    const COMPAT_PREFIX = 'https://r.jina.ai/http://api.tidesandcurrents.noaa.gov/api/prod/datagetter?';
-
-    async function fetchPredictions({station, tz, apiKey, mode}){
+    // Fetch tide predictions for a window around today
+    async function fetchPredictions() {
       const now = new Date();
-      const a = new Date(now.getFullYear(), now.getMonth(), now.getDate()-1);
-      const b = new Date(now.getFullYear(), now.getMonth(), now.getDate()+2);
-      const toNOAADate = (d)=> `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}`;
-
-      const baseParams = {
-        product: 'predictions', application: 'tide-clock', format: 'json',
-        station, datum: 'MLLW', time_zone: tz, interval: 'hilo',
-        units: 'english', begin_date: toNOAADate(a), end_date: toNOAADate(b)
-      };
-      if(apiKey && apiKey.trim()) baseParams.api_key = apiKey.trim();
-
-      const p = new URLSearchParams(baseParams).toString();
-      let lastURL = NOAA_ENDPOINT + '?' + p;
-      let lastStatus = 0;
-
-      async function tryDirect(){
-        const res = await fetch(lastURL, { method: 'GET' });
-        lastStatus = res.status;
-        if(!res.ok) throw new Error(`HTTP ${res.status}`);
-        return await res.json();
-      }
-      async function tryCompat(){
-        const compatURL = COMPAT_PREFIX + p;
-        lastURL = compatURL;
-        const res = await fetch(compatURL, { method: 'GET' });
-        lastStatus = res.status;
-        if(!res.ok) throw new Error(`Compat HTTP ${res.status}`);
-        const text = await res.text();
-        return JSON.parse(text);
-      }
-
-      let data;
-      if(mode === 'direct'){
-        data = await tryDirect();
-      } else if(mode === 'compat'){
-        data = await tryCompat();
-      } else { // auto
-        try {
-          data = await tryDirect();
-        } catch (e){
-          if(String(e.message).includes('403')){
-            await sleep(150);
-            data = await tryCompat();
-          } else {
-            throw e;
-          }
-        }
-      }
-      return { data, lastURL, lastStatus };
-    }
-
-    // =============================
-    // App state & UI update
-    // =============================
-    const state = {
-      station: localStorage.getItem('tide_station') || '9445719',
-      tz: localStorage.getItem('tide_tz') || 'lst_ldt',
-      fetchMode: localStorage.getItem('tide_fetch_mode') || 'auto',
-      apiKey: localStorage.getItem('tide_api_key') || '',
-      events: [],
-      lastFetchStamp: 0,
-      lastURL: '',
-      lastStatus: 0
-    };
-
-    function setHeader(){
-      const codeEl = $("stationIdDisplay");
-      if (codeEl) {
-        codeEl.textContent = state.station;
-        codeEl.onclick = async () => {
-          try { await navigator.clipboard.writeText(state.station); } catch {}
-        };
-      }
-    }
-
-    function updateDiagnostics(){
-      const diag = $("diag");
-      diag.textContent = `Last status: ${state.lastStatus}\nLast URL: ${state.lastURL}`;
-    }
-
-    async function tick(){
-      $("error").textContent = '';
+      // Request predictions for four days centered around now to ensure
+      // previous and next tide events are included.  The NOAA API will
+      // return high/low predictions only when interval=hilo is specified.
+      const start = new Date(now.getTime() - 2 * 24 * 3600 * 1000);
+      const end = new Date(now.getTime() + 2 * 24 * 3600 * 1000);
+      const url = new URL('https://api.tidesandcurrents.noaa.gov/api/prod/datagetter');
+      url.searchParams.set('product', 'predictions');
+      url.searchParams.set('station', STATION_ID);
+      url.searchParams.set('begin_date', formatDate(start));
+      url.searchParams.set('end_date', formatDate(end));
+      url.searchParams.set('datum', DATUM);
+      url.searchParams.set('units', 'english');
+      url.searchParams.set('time_zone', 'lst_ldt');
+      url.searchParams.set('interval', 'hilo');
+      url.searchParams.set('format', 'json');
       try {
-        const nowMs = Date.now();
-        const needsFetch = nowMs - state.lastFetchStamp > 5*60*1000 || state.events.length === 0; // 5 min cache
-        if(needsFetch){
-          const { data, lastURL, lastStatus } = await fetchPredictions({
-            station: state.station,
-            tz: state.tz,
-            apiKey: state.apiKey,
-            mode: state.fetchMode
-          });
-          state.events = parsePredictions(data);
-          state.lastFetchStamp = nowMs;
-          state.lastURL = lastURL;
-          state.lastStatus = lastStatus;
-          updateDiagnostics();
-        }
-        const nowDate = new Date();
-        const {prev, next} = findBracketedEvents(state.events, nowDate);
-        const {deg, frac, trending} = computeAngle(prev, next, nowDate);
-        $("hand").style.transform = `translate(-50%, -50%) rotate(${deg}deg)`;
-        $("status").textContent = trending;
-        $("status").classList.toggle('falling', trending === 'Falling');
-        $("now").textContent = fmtDate(nowDate);
-        $("prev").textContent = `${prev.type==='H'?'High':'Low'} • ${prev.value.toFixed(2)} ft • ${fmtDate(prev.time)}`;
-        $("next").textContent = `${next.type==='H'?'High':'Low'} • ${next.value.toFixed(2)} ft • ${fmtDate(next.time)}`;
-        $("eta").textContent = fmtHMS(next.time - nowDate);
-        $("frac").textContent = (frac*100).toFixed(1) + '%';
-      } catch (err){
-        console.error(err);
-        $("error").textContent = `Could not load predictions. ${err.message}. If you see HTTP 403, try Compatibility mode or add an API key (if required).`;
-      }
-      window.requestAnimationFrame(()=>setTimeout(tick, 1000));
-    }
-
-    function init(){
-      drawTicks();
-      setHeader();
-      $("station").value = state.station;
-      $("tz").value = state.tz;
-      $("fetchMode").value = state.fetchMode;
-      $("apiKey").value = state.apiKey;
-
-      $("apply").onclick = ()=>{
-        const id = $("station").value.trim();
-        const tz = $("tz").value;
-        const fm = $("fetchMode").value;
-        const key = $("apiKey").value.trim();
-        if(!/^\d{7}$/.test(id)){
-          $("error").textContent = 'Station ID must be 7 digits (e.g., 9445719).';
+        const response = await fetch(url.toString());
+        const data = await response.json();
+        if (data.error) {
+          statusEl.textContent = 'Error: ' + data.error.message;
+          console.error('NOAA API error:', data.error);
           return;
         }
-        state.station = id; state.tz = tz; state.fetchMode = fm; state.apiKey = key;
-        state.events = []; state.lastFetchStamp = 0;
-        localStorage.setItem('tide_station', id);
-        localStorage.setItem('tide_tz', tz);
-        localStorage.setItem('tide_fetch_mode', fm);
-        localStorage.setItem('tide_api_key', key);
-        setHeader();
-        tick();
-      };
-
-      $("btn-refresh").onclick = ()=>{ state.events = []; state.lastFetchStamp = 0; tick(); };
-      $("btn-tests").onclick = runTests;
-      $("btn-copy-url").onclick = async ()=>{
-        try { await navigator.clipboard.writeText(state.lastURL || ''); } catch {}
-      };
-
-      tick();
-    }
-
-    window.addEventListener('DOMContentLoaded', init);
-
-    // =============================
-    // Tests (added; none existed previously)
-    // =============================
-    function runTests(){
-      const out = $("test-output");
-      const logs = [];
-      try {
-        // Test 1: parsePredictions with valid sample
-        const sample = { predictions: [
-          { t: '2025-08-07 03:00', v: '12.34', type: 'H' },
-          { t: '2025-08-07 09:21', v: '1.23', type: 'L' },
-          { t: '2025-08-07 15:33', v: '13.10', type: 'H' }
-        ]};
-        const ev = parsePredictions(sample);
-        console.assert(ev.length === 3, 'Expected 3 predictions');
-        console.assert(ev[0].type==='H' && ev[1].type==='L', 'Order preserved');
-        logs.push('Test 1 OK: parsePredictions valid sample');
-
-        // Test 2: parsePredictions invalid
-        let threw = false; try { parsePredictions({}); } catch { threw = true; }
-        console.assert(threw, 'Expected error on missing predictions');
-        logs.push('Test 2 OK: parsePredictions invalid input');
-
-        // Test 3: findBracketedEvents
-        const now = new Date('2025-08-07T10:00:00');
-        const { prev, next } = findBracketedEvents(ev, now);
-        console.assert(prev.type && next.type, 'Bracketed events present');
-        logs.push('Test 3 OK: findBracketedEvents');
-
-        // Test 4: computeAngle halfway mapping H→L and L→H
-        {
-          const prevH = { type:'H', time:new Date('2025-08-07T00:00:00') };
-          const nextL = { type:'L', time:new Date('2025-08-07T06:00:00') };
-          const mid = new Date('2025-08-07T03:00:00');
-          const {deg, trending, frac} = computeAngle(prevH, nextL, mid);
-          console.assert(Math.abs(deg-90) < 0.001, 'H→L halfway ~90°');
-          console.assert(trending==='Falling', 'Trending Falling');
-          console.assert(Math.abs(frac-0.5) < 1e-6, 'Halfway frac');
-        }
-        {
-          const prevL = { type:'L', time:new Date('2025-08-07T06:00:00') };
-          const nextH = { type:'H', time:new Date('2025-08-07T12:00:00') };
-          const mid2 = new Date('2025-08-07T09:00:00');
-          const {deg, trending, frac} = computeAngle(prevL, nextH, mid2);
-          console.assert(Math.abs(deg-270) < 0.001, 'L→H halfway ~270°');
-          console.assert(trending==='Rising', 'Trending Rising');
-          console.assert(Math.abs(frac-0.5) < 1e-6, 'Halfway frac');
-        }
-        logs.push('Test 4 OK: computeAngle mapping');
-
-        // Test 5: findBracketedEvents safeguards
-        let errCaught = false; try { findBracketedEvents([], new Date()); } catch { errCaught = true; }
-        console.assert(errCaught, 'Should error if fewer than 2 events');
-        logs.push('Test 5 OK: bracket safeguards');
-
-        out.textContent = logs.join('\n');
-      } catch (e){
-        out.textContent = 'Tests failed: ' + e.message + '\n' + (e.stack||'');
+        predictions.length = 0;
+        data.predictions.forEach(p => {
+          // Convert times like "2025-08-07 03:16" to local Date objects
+          const timeStr = p.t.replace(' ', 'T') + ':00';
+          const time = new Date(timeStr);
+          predictions.push({ time: time, value: parseFloat(p.v), type: p.type });
+        });
+        // Sort predictions in chronological order just in case
+        predictions.sort((a, b) => a.time - b.time);
+        statusEl.textContent = 'Loading…';
+        updateClock();
+      } catch (err) {
+        statusEl.textContent = 'Failed to retrieve data';
+        console.error(err);
       }
     }
+
+    // Determine the current tide status and rotate the hand
+    function updateClock() {
+      if (!predictions.length) return;
+      const now = new Date();
+      // Find the surrounding high/low events
+      let prev = predictions[0];
+      let next = predictions[predictions.length - 1];
+      for (let i = 0; i < predictions.length; i++) {
+        if (predictions[i].time > now) {
+          next = predictions[i];
+          prev = predictions[i - 1] || predictions[i];
+          break;
+        }
+      }
+      // Compute fraction of time between prev and next
+      const total = next.time - prev.time;
+      const elapsed = now - prev.time;
+      let fraction = Math.min(Math.max(elapsed / total, 0), 1);
+      let angle;
+      if (prev.type === 'H' && next.type === 'L') {
+        // Falling tide: move from 0° to 180°
+        angle = fraction * 180;
+        statusEl.textContent = 'Falling Tide';
+      } else if (prev.type === 'L' && next.type === 'H') {
+        // Rising tide: move from 180° to 360°
+        angle = 180 + fraction * 180;
+        statusEl.textContent = 'Rising Tide';
+      } else {
+        // Should not occur, but default to top
+        angle = 0;
+        statusEl.textContent = '—';
+      }
+      // Rotate the hand
+      handEl.style.transform = `rotate(${angle}deg)`;
+      // Display upcoming high/low tides
+      const upcoming = predictions.filter(p => p.time > now).slice(0, 2);
+      if (upcoming.length) {
+        nextTidesEl.innerHTML = upcoming
+          .map(p => {
+            const label = p.type === 'H' ? 'High tide' : 'Low tide';
+            const timeStr = p.time.toLocaleTimeString([], {
+              hour: 'numeric',
+              minute: '2-digit',
+            });
+            return `${label}: ${timeStr} (${p.value.toFixed(2)} ft)`;
+          })
+          .join('<br>');
+      } else {
+        nextTidesEl.textContent = '';
+      }
+    }
+
+    // Initialize
+    createTicks();
+    fetchPredictions();
+    // Refresh the tide hand every minute
+    setInterval(() => {
+      updateClock();
+    }, 60 * 1000);
+    // Refresh predictions every six hours to stay current
+    setInterval(() => {
+      fetchPredictions();
+    }, 6 * 60 * 60 * 1000);
   </script>
 </body>
 </html>
